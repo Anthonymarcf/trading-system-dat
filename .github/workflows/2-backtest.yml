@@ -1,0 +1,81 @@
+name: 2 - Backtest oficial (solo datos sellados)
+# Usa unicamente las Releases datos-* selladas. Antes de correr verifica, archivo por archivo, que su SHA-256
+# coincida con el registrado en ledger/ de main. Si un byte difiere, se detiene. El HOLDOUT (> 2026-04-30)
+# no se lee: run_real_pipeline.py trabaja sobre una copia que termina en --validation-end.
+on:
+  workflow_dispatch:
+    inputs:
+      start: {description: 'Inicio de los datos', default: '2024-11-01'}
+      end: {description: 'Fin de los datos', default: '2026-11-13'}
+  workflow_run:
+    workflows: ['1 - Descarga Dukascopy (ticks bid/ask + QC)']
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: backtest
+  cancel-in-progress: false
+env:
+  START: ${{ inputs.start || '2024-11-01' }}
+  END: ${{ inputs.end || '2026-11-13' }}
+  GH_TOKEN: ${{ github.token }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  backtest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    env:
+      W: ${{ github.workspace }}/work
+    steps:
+      - name: Codigo (main actual, con ledger)
+        run: |
+          git init -q . && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin main && git checkout -q -B main FETCH_HEAD
+          echo "CODE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Hay datos sellados de ambos simbolos?
+        id: ready
+        run: |
+          for SYM in XAUUSD NAS100; do
+            if [ ! -f "ledger/datos-${SYM}-${START}_${END}/SHA256SUMS" ]; then
+              echo "Falta datos-${SYM}-${START}_${END} en ledger/: la descarga aun no termina. No se corre nada." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+          done
+          SUMS=$(cat ledger/datos-*-"${START}_${END}"/SHA256SUMS | sha256sum | cut -c1-12)
+          TAG="resultados-${START}_${END}-datos${SUMS}-codigo${CODE_SHA:0:7}"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "$TAG ya existe"; exit 0; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"; echo "go=1" >> "$GITHUB_OUTPUT"
+      - name: Entorno fijo + politica + pruebas
+        if: steps.ready.outputs.go == '1'
+        run: bash ci/setup.sh
+      - name: Bajar datos sellados y verificar contra ledger
+        if: steps.ready.outputs.go == '1'
+        run: |
+          mkdir -p "$W"
+          for SYM in XAUUSD NAS100; do
+            TAG="datos-${SYM}-${START}_${END}"; D="$W/sello_${SYM}"
+            gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$D"
+            cmp "$D/SHA256SUMS" "ledger/$TAG/SHA256SUMS" || { echo "SHA256SUMS de la Release difiere del ledger: ALTERADO"; exit 1; }
+            (cd "$D" && sha256sum -c --strict SHA256SUMS)
+            cp "$D/${SYM}_5m_bidask_dukascopy.csv" "$D/${SYM}_gaps.json" "$W/"
+          done
+      - name: Backtest, splits, walk-forward e investigacion (sin holdout)
+        if: steps.ready.outputs.go == '1'
+        working-directory: CODIGO_PYTHON
+        run: ../.venv/bin/python run_real_pipeline.py --start "$START" --end "$END" --work "$W" --skip-download | tee "$W/run_log.txt"
+      - name: Publicar resultados con huellas
+        if: steps.ready.outputs.go == '1'
+        run: |
+          cd "$W"; OUT=resultados; mkdir -p "$OUT"
+          for SYM in XAUUSD NAS100; do [ -d "$SYM" ] && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "$OUT/resultados_${SYM}.tar" "$SYM"; done
+          cp run_log.txt "$OUT/"
+          cat sello_*/SHA256SUMS > "$OUT/DATOS_USADOS_SHA256SUMS"
+          python3 "$GITHUB_WORKSPACE/ci/provenance.py" "$OUT/PROCEDENCIA.json" resultados commit_codigo="$CODE_SHA" holdout="SELLADO_NO_LEIDO (> 2026-04-30)"
+          (cd "$OUT" && sha256sum * > SHA256SUMS)
+          { echo "Backtest de investigacion sobre datos sellados. Apoyo de analisis, no senales de trading."; echo; echo '```'; tail -40 run_log.txt; echo '```'; } > notas.md
+          gh release create "${{ steps.ready.outputs.tag }}" -R "$GITHUB_REPOSITORY" --title "Resultados ${START} a ${END}" --notes-file notas.md "$OUT"/*
+          cd "$GITHUB_WORKSPACE"; D="ledger/${{ steps.ready.outputs.tag }}"; mkdir -p "$D"
+          cp "$W/$OUT/SHA256SUMS" "$W/$OUT/PROCEDENCIA.json" "$D/"
+          git add ledger && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -q -m "ledger: resultados (run ${GITHUB_RUN_ID})" && git push -q origin HEAD:main

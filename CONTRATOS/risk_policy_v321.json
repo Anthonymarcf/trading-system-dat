@@ -1,0 +1,46 @@
+{
+  "version": "3.2.1",
+  "environment": "SYNTHETIC_LOCAL",
+  "budget": {
+    "account_capital_usd": 5000,
+    "limit_usd": 70,
+    "basis": "NOMINAL",
+    "basis_meaning": "US$70 is the maximum NOTIONAL value of each position; it is not margin and not monetary risk",
+    "basis_confirmed_by_owner": "2026-11-15",
+    "synthetic_margin_assumption_usd": 60,
+    "synthetic_price_point_value_usd": 1,
+    "synthetic_cost_buffer_usd": 5
+  },
+  "risk": {
+    "max_planned_stop_loss_per_order_usd": 35,
+    "stop_loss_includes_costs": true,
+    "prefer_smaller_risk_when_convenient": true,
+    "abstain_if_min_contract_exceeds_limits": true,
+    "limits_changeable_only_with_owner_authorization": true,
+    "max_daily_gross_realized_loss_usd": 70,
+    "max_open_positions": 1,
+    "gross_losses_not_offset_by_winners": true,
+    "day_timezone": "America/Lima",
+    "reserve_expected_stop_loss_before_entry": true,
+    "no_martingale": true,
+    "no_grid": true,
+    "no_averaging_down": true,
+    "mandatory_sl_tp": true,
+    "max_loss_not_guaranteed_due_to_slippage": true
+  },
+  "flags": {
+    "synthetic_local_demo_enabled": true,
+    "broker_demo_connected": false,
+    "broker_demo_execution_enabled": false,
+    "mt5_read_only_enabled": false,
+    "live_trading_enabled": false
+  },
+  "governance": {
+    "risk_veto_required": true,
+    "committee_required_for_connected_demo": true,
+    "owner_explicit_live_approval_required": true,
+    "live_approval_provided": false
+  },
+  "status": "RESEARCH_AND_SYNTHETIC_UI_ONLY",
+  "note": "No es una política ejecutable en MetaTrader; broker_spec no verificado."
+}

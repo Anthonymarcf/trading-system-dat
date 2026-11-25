@@ -1,0 +1,109 @@
+name: 1 - Descarga Dukascopy (ticks bid/ask + QC)
+# Descarga en servidores de GitHub. Se reanuda sola: cada noche sigue donde quedo hasta completar.
+# Cuando un simbolo esta completo se sella como Release "datos-<SIMBOLO>-<inicio>_<fin>" con SHA256SUMS,
+# y las huellas quedan registradas en ledger/ en la rama main.
+on:
+  workflow_dispatch:
+    inputs:
+      start: {description: 'Inicio (UTC)', default: '2024-11-01'}
+      end: {description: 'Fin (UTC)', default: '2026-11-13'}
+  schedule:
+    - cron: '17 7 * * *'   # 02:17 hora de Lima; reintenta lo que Dukascopy haya rechazado (503)
+permissions:
+  contents: write
+concurrency:
+  group: descarga
+  cancel-in-progress: false
+env:
+  START: ${{ inputs.start || '2024-11-01' }}
+  END: ${{ inputs.end || '2026-11-13' }}
+  GH_TOKEN: ${{ github.token }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  descarga:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        symbol: [XAUUSD, NAS100]
+    env:
+      SYM: ${{ matrix.symbol }}
+      W: ${{ github.workspace }}/work
+    steps:
+      - name: Codigo (commit exacto)
+        run: |
+          git init -q . && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "${GITHUB_SHA}" && git checkout -q FETCH_HEAD
+      - name: Ya sellado?
+        id: sealed
+        run: |
+          TAG="datos-${SYM}-${START}_${END}"; echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "done=1" >> "$GITHUB_OUTPUT"; echo "$TAG ya existe: nada que hacer"; fi
+      - name: Entorno fijo + politica + pruebas
+        if: steps.sealed.outputs.done != '1'
+        run: bash ci/setup.sh
+      - name: Recuperar progreso anterior (verificado por SHA-256)
+        if: steps.sealed.outputs.done != '1'
+        run: |
+          mkdir -p "$W" && cd "$W"
+          if gh release download "progreso-${SYM}" -R "$GITHUB_REPOSITORY" -p 'raw_bi5.tar' -p 'raw_bi5.tar.sha256' 2>/dev/null; then
+            sha256sum -c raw_bi5.tar.sha256 && tar -xf raw_bi5.tar && rm raw_bi5.tar raw_bi5.tar.sha256
+            echo "horas ya en cache: $(find raw_bi5 -name '*.bi5' | wc -l)"
+          else echo "sin progreso previo"; fi
+      - name: Descargar y controlar calidad
+        if: steps.sealed.outputs.done != '1'
+        id: dl
+        working-directory: CODIGO_PYTHON
+        run: |
+          set +e
+          timeout 320m ../.venv/bin/python market_data_pipeline.py --symbols "$SYM" --start "$START" --end "$END" \
+            --work "$W" --workers 1 --pause 0.4
+          rc=$?; echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          cat "$W/DATA_QUALITY_REPORT.md" 2>/dev/null >> "$GITHUB_STEP_SUMMARY"
+          echo "codigo de salida: $rc (0 = completo, 2 = faltan horas, se reintenta la proxima noche)"
+      - name: Guardar progreso
+        if: always() && steps.sealed.outputs.done != '1'
+        run: |
+          cd "$W"; [ -d raw_bi5 ] || exit 0
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf raw_bi5.tar raw_bi5
+          sha256sum raw_bi5.tar > raw_bi5.tar.sha256
+          gh release view "progreso-${SYM}" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "progreso-${SYM}" -R "$GITHUB_REPOSITORY" --prerelease --title "Progreso ${SYM} (no usar para backtest)" \
+              --notes "Cache de reanudacion. El backtest solo usa las Releases datos-* selladas."
+          gh release upload "progreso-${SYM}" -R "$GITHUB_REPOSITORY" --clobber raw_bi5.tar raw_bi5.tar.sha256
+      - name: Sellar datos completos
+        if: steps.sealed.outputs.done != '1' && steps.dl.outputs.rc == '0'
+        run: |
+          cd "$W"; TAG="${{ steps.sealed.outputs.tag }}"; mkdir -p sello
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf sello/ticks_${SYM}.tar ticks
+          mv raw_bi5.tar sello/raw_bi5_${SYM}.tar
+          cp "${SYM}_5m_bidask_dukascopy.csv" "${SYM}_gaps.json" "${SYM}_raw_manifest.json" sello/
+          cp DATA_QUALITY_REPORT.json "sello/DATA_QUALITY_REPORT_${SYM}.json"; cp DATA_QUALITY_REPORT.md "sello/DATA_QUALITY_REPORT_${SYM}.md"
+          python3 "$GITHUB_WORKSPACE/ci/provenance.py" sello/PROCEDENCIA.json datos simbolo="$SYM" inicio="$START" fin="$END" horas_utc=13-20 fuente=datafeed.dukascopy.com
+          (cd sello && sha256sum * > SHA256SUMS && sha256sum -c SHA256SUMS)
+          gh release create "$TAG" -R "$GITHUB_REPOSITORY" --title "Datos sellados ${SYM} ${START} a ${END}" \
+            --notes-file "sello/DATA_QUALITY_REPORT_${SYM}.md" sello/*
+  registro:
+    needs: descarga
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Codigo
+        run: |
+          git init -q . && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin main && git checkout -q -B main FETCH_HEAD
+      - name: Registrar huellas en ledger/ (main)
+        run: |
+          for SYM in XAUUSD NAS100; do
+            TAG="datos-${SYM}-${START}_${END}"; D="ledger/$TAG"
+            [ -f "$D/SHA256SUMS" ] && continue
+            gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || continue
+            mkdir -p "$D" && gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$D" -p SHA256SUMS -p PROCEDENCIA.json -p "DATA_QUALITY_REPORT_${SYM}.md"
+          done
+          git add ledger; git diff --cached --quiet && { echo "nada nuevo"; exit 0; }
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
+            commit -q -m "ledger: huellas de datos sellados (run ${GITHUB_RUN_ID})"
+          git push -q origin HEAD:main

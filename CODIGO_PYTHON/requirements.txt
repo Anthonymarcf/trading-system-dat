@@ -1,0 +1,4 @@
+numpy>=1.24,<3
+pandas>=2.0
+# optional: compressed Parquet tick storage (otherwise gzip CSV is used)
+pyarrow>=14

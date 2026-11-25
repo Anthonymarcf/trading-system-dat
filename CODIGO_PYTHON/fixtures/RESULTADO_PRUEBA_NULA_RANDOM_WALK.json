@@ -1,0 +1,158 @@
+{
+  "status": "RESEARCH_ONLY",
+  "holdout": "NOT_READ",
+  "n_trials_total": 42,
+  "results": [
+    {
+      "strategy": "A_ORB_MOMENTUM",
+      "combinations": 6,
+      "pbo_train": 0.8857142857142857,
+      "frozen_params": {
+        "a_target_r": 3.0,
+        "max_hold_bars": 24
+      },
+      "stress_expectancy_R_bar_extreme_stops": -0.2924972976396988,
+      "train_sharpe": 0.007048756640404724,
+      "train_trades": 261,
+      "n_trades": 150,
+      "expectancy_R": -0.13908191786699003,
+      "profit_factor": 0.7941978617906759,
+      "dsr": 0.026688171713471764,
+      "ci95_mean_R_block_bootstrap": [
+        -0.41693208881403737,
+        0.1630681413569085
+      ],
+      "cvar95_R": -1.0,
+      "max_drawdown_R": -30.75957905637852,
+      "verdict": "NO_EDGE_NO_TRADE",
+      "fails": [
+        "INSUFFICIENT_SAMPLE",
+        "PF_BELOW_TARGET",
+        "EXPECTANCY_BELOW_TARGET",
+        "DSR_BELOW_TARGET",
+        "CI_INCLUDES_ZERO",
+        "PBO_ABOVE_0.5"
+      ]
+    },
+    {
+      "strategy": "B_SWEEP_FVG_VWAP",
+      "combinations": 6,
+      "pbo_train": 0.04285714285714286,
+      "frozen_params": {
+        "fvg_age_bars": 24,
+        "min_net_rr": 1.5
+      },
+      "stress_expectancy_R_bar_extreme_stops": -0.5898738399724717,
+      "train_sharpe": -0.4194992947595282,
+      "train_trades": 72,
+      "n_trades": 40,
+      "expectancy_R": -0.02290768784537107,
+      "profit_factor": 0.9684031891787984,
+      "dsr": 0.006252545453893865,
+      "ci95_mean_R_block_bootstrap": [
+        -0.2961124035500019,
+        0.2511769253439549
+      ],
+      "cvar95_R": -1.0,
+      "max_drawdown_R": -7.944552423509105,
+      "verdict": "NO_EDGE_NO_TRADE",
+      "fails": [
+        "INSUFFICIENT_SAMPLE",
+        "PF_BELOW_TARGET",
+        "EXPECTANCY_BELOW_TARGET",
+        "DSR_BELOW_TARGET",
+        "CI_INCLUDES_ZERO"
+      ]
+    },
+    {
+      "strategy": "C_VWAP_ZREVERSION",
+      "combinations": 4,
+      "pbo_train": 0.5571428571428572,
+      "frozen_params": {
+        "c_entry_z": 2.5
+      },
+      "stress_expectancy_R_bar_extreme_stops": -0.17572378710292408,
+      "train_sharpe": -0.07899429443912272,
+      "train_trades": 160,
+      "n_trades": 98,
+      "expectancy_R": 0.3615045992879268,
+      "profit_factor": 1.4928314242161234,
+      "dsr": 0.0023574407662595998,
+      "ci95_mean_R_block_bootstrap": [
+        -0.02014508960381176,
+        0.9612767207970692
+      ],
+      "cvar95_R": -1.0,
+      "max_drawdown_R": -13.362151587907892,
+      "verdict": "NO_EDGE_NO_TRADE",
+      "fails": [
+        "INSUFFICIENT_SAMPLE",
+        "DSR_BELOW_TARGET",
+        "CI_INCLUDES_ZERO",
+        "PBO_ABOVE_0.5"
+      ]
+    },
+    {
+      "strategy": "D_INTRADAY_MOMENTUM",
+      "combinations": 3,
+      "pbo_train": 0.05714285714285714,
+      "frozen_params": {
+        "d_target_r": 3.0
+      },
+      "stress_expectancy_R_bar_extreme_stops": -0.024240396931412826,
+      "train_sharpe": -0.07783332881986454,
+      "train_trades": 153,
+      "n_trades": 86,
+      "expectancy_R": 0.00025823746883936623,
+      "profit_factor": 1.0008636424657467,
+      "dsr": 0.0001309146831861563,
+      "ci95_mean_R_block_bootstrap": [
+        -0.13362505410870607,
+        0.16378627691567146
+      ],
+      "cvar95_R": -1.0,
+      "max_drawdown_R": -7.310813867358378,
+      "verdict": "NO_EDGE_NO_TRADE",
+      "fails": [
+        "INSUFFICIENT_SAMPLE",
+        "PF_BELOW_TARGET",
+        "EXPECTANCY_BELOW_TARGET",
+        "DSR_BELOW_TARGET",
+        "CI_INCLUDES_ZERO"
+      ]
+    },
+    {
+      "strategy": "E_SQUEEZE_BREAKOUT",
+      "combinations": 18,
+      "pbo_train": 0.37142857142857144,
+      "frozen_params": {
+        "e_lookback": 6,
+        "e_squeeze": 0.4,
+        "e_target_r": 2.5
+      },
+      "stress_expectancy_R_bar_extreme_stops": -0.3239107490161929,
+      "train_sharpe": 0.16899655862057664,
+      "train_trades": 39,
+      "n_trades": 27,
+      "expectancy_R": -0.20670309284082175,
+      "profit_factor": 0.617297746927563,
+      "dsr": 0.0002300403910688309,
+      "ci95_mean_R_block_bootstrap": [
+        -0.594066050518799,
+        -0.0023550971091375376
+      ],
+      "cvar95_R": -1.0,
+      "max_drawdown_R": -8.399809115143237,
+      "verdict": "NO_EDGE_NO_TRADE",
+      "fails": [
+        "INSUFFICIENT_SAMPLE",
+        "PF_BELOW_TARGET",
+        "EXPECTANCY_BELOW_TARGET",
+        "DSR_BELOW_TARGET",
+        "CI_INCLUDES_ZERO"
+      ]
+    }
+  ],
+  "overall": "NO_EDGE_NO_TRADE",
+  "next_step": "Candidates go to the Trading Committee (quorum 3, D03 approval required, D03 veto binding)."
+}
