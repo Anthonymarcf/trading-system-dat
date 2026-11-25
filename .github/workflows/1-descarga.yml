@@ -35,7 +35,7 @@ jobs:
     steps:
       - name: Codigo (commit exacto)
         run: |
-          git init -q . && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          gh auth setup-git && git init -q . && git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth 1 origin "${GITHUB_SHA}" && git checkout -q FETCH_HEAD
       - name: Ya sellado?
         id: sealed
@@ -67,7 +67,7 @@ jobs:
       - name: Guardar progreso
         if: always() && steps.sealed.outputs.done != '1'
         run: |
-          cd "$W"; [ -d raw_bi5 ] || exit 0
+          [ -d "$W/raw_bi5" ] || { echo "nada que guardar"; exit 0; }; cd "$W"
           tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf raw_bi5.tar raw_bi5
           sha256sum raw_bi5.tar > raw_bi5.tar.sha256
           gh release view "progreso-${SYM}" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
@@ -93,7 +93,7 @@ jobs:
     steps:
       - name: Codigo
         run: |
-          git init -q . && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          gh auth setup-git && git init -q . && git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth 1 origin main && git checkout -q -B main FETCH_HEAD
       - name: Registrar huellas en ledger/ (main)
         run: |
@@ -103,7 +103,7 @@ jobs:
             gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || continue
             mkdir -p "$D" && gh release download "$TAG" -R "$GITHUB_REPOSITORY" -D "$D" -p SHA256SUMS -p PROCEDENCIA.json -p "DATA_QUALITY_REPORT_${SYM}.md"
           done
-          git add ledger; git diff --cached --quiet && { echo "nada nuevo"; exit 0; }
+          mkdir -p ledger; git add ledger; git diff --cached --quiet && { echo "nada nuevo"; exit 0; }
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com \
             commit -q -m "ledger: huellas de datos sellados (run ${GITHUB_RUN_ID})"
           git push -q origin HEAD:main

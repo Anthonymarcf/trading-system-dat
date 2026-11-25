@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Codigo (commit exacto)
         run: |
-          git init -q . && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          gh auth setup-git && git init -q . && git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth 1 origin "${GITHUB_SHA}" && git checkout -q FETCH_HEAD
       - name: Entorno fijo + politica + 103 pruebas
         run: bash ci/setup.sh

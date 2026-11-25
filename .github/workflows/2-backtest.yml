@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Codigo (main actual, con ledger)
         run: |
-          git init -q . && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          gh auth setup-git && git init -q . && git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           git fetch -q --depth 1 origin main && git checkout -q -B main FETCH_HEAD
           echo "CODE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Hay datos sellados de ambos simbolos?
