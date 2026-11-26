@@ -1,0 +1,17 @@
+name: 9 - Diagnostico de velocidad Dukascopy
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Medir 40 peticiones (codigo HTTP y segundos)
+        shell: bash
+        run: |
+          for d in 03 04 05 06 07; do for h in 13 14 15 16 17 18 19 20; do
+            curl -s -o /dev/null -A 'research-backtest/1.0' --max-time 30 -w "2025/05/$d ${h}h -> %{http_code} %{time_total}s %{size_download}B\n" \
+              "https://datafeed.dukascopy.com/datafeed/XAUUSD/2025/05/$d/${h}h_ticks.bi5" || echo "2025/05/$d ${h}h -> curl error $?"
+            sleep 0.4
+          done; done
