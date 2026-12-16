@@ -1,0 +1,28 @@
+{
+  "tipo": "datos",
+  "generado_utc": "2026-12-16T03:03:01+00:00",
+  "repositorio": "Anthonymarcf/trading-system-dat",
+  "commit_codigo": "d0686622e46fe48033c341dd785bc7796a84bf9e",
+  "workflow": "1 - Descarga Dukascopy (ticks bid/ask + QC)",
+  "run_id": "49706014580",
+  "run_attempt": "1",
+  "run_url": "https://github.com/Anthonymarcf/trading-system-dat/actions/runs/49706014580",
+  "disparado_por": "schedule",
+  "runner": "ubuntu24 20261129.29.1",
+  "python": "3.12.3",
+  "dependencias": [
+    "numpy==2.2.6",
+    "pandas==2.2.3",
+    "pyarrow==19.0.1",
+    "python-dateutil==4.0.0",
+    "pytz==2026.6",
+    "tzdata==2026.6"
+  ],
+  "datos_inventados_o_rellenados": false,
+  "uso": "apoyo de analisis; no son senales de trading",
+  "simbolo": "XAUUSD",
+  "inicio": "2024-11-01",
+  "fin": "2026-11-13",
+  "horas_utc": "13-20",
+  "fuente": "datafeed.dukascopy.com"
+}
