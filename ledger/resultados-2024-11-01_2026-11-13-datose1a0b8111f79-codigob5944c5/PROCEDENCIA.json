@@ -1,0 +1,24 @@
+{
+  "tipo": "resultados",
+  "generado_utc": "2026-12-17T16:07:59+00:00",
+  "repositorio": "Anthonymarcf/trading-system-dat",
+  "commit_codigo": "b5944c573b5147129c69cb9238b72021639fd5df",
+  "workflow": "2 - Backtest oficial (solo datos sellados)",
+  "run_id": "50095752645",
+  "run_attempt": "1",
+  "run_url": "https://github.com/Anthonymarcf/trading-system-dat/actions/runs/50095752645",
+  "disparado_por": "workflow_dispatch",
+  "runner": "ubuntu24 20261129.29.1",
+  "python": "3.12.3",
+  "dependencias": [
+    "numpy==2.2.6",
+    "pandas==2.2.3",
+    "pyarrow==19.0.1",
+    "python-dateutil==4.0.0",
+    "pytz==2026.6",
+    "tzdata==2026.6"
+  ],
+  "datos_inventados_o_rellenados": false,
+  "uso": "apoyo de analisis; no son senales de trading",
+  "holdout": "SELLADO_NO_LEIDO (> 2026-04-30)"
+}
